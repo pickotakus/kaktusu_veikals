@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang='lv'>
+<head>
+  <meta charset='UTF-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+  <title>Kaktusu paradise – Pasūtījumi</title>
+  <link rel='stylesheet' href='style.css'>
+</head>
+<body>
+
+  <header>
+    <h1> Kaktusu paradīze</h1>
+    <nav>
+      <a href='produkti.html'>Produkti</a>
+      <a href='pasutijumi.html' class='aktivs'>Pasūtījumi</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2 class='virsraksts'>Pasūtījumi</h2>
+    <p class='apraksts'>Visi klientu pasūtījumi un to statusi</p>
+
+    <div class='forma-panelis'>
+      <h3>Jauns pasūtījums</h3>
+      <div class='forma-rinda'>
+        <input type='text'   id='klients'     placeholder='Klienta vārds'>
+        <input type='number' id='produkts-id' placeholder='Produkta ID' min='1'>
+        <input type='number' id='skaits'      placeholder='Skaits' min='1'>
+        <button class='poga-pievienot' onclick='pievienot()'>+ Pasūtīt</button>
+      </div>
+    </div>
+
+    <div id='pasutijumu-reste' class='karte-reste'></div>
+  </main>
+
+  <script>
+        
+    async function ieladet() {
+    const atbilde = await fetch('/api/pasutijumi');
+    const pasutijumi = await atbilde.json();
+    zimet(pasutijumi);
+  }
+
+    function zimet(pasutijumi) {
+      const reste = document.getElementById('pasutijumu-reste');
+      reste.innerHTML = '';
+      pasutijumi.forEach(ps => {
+        const kl = ps.status === 'pabeigts' ? 'status-pabeigts' : 'status-jauns';
+        reste.innerHTML += `
+          <div class='karte'>
+            <div class='karte-saturs'>
+              <div class='karte-nosaukums'> ${ps.klients}</div>
+              <div class='karte-info'>
+                <span>Produkta ID: ${ps.produkta_id}</span>
+                <span>Skaits: ${ps.skaits} gab.</span>
+                <span class='${kl}'> ${ps.status}</span>
+              </div>
+              <div class='karte-darbibas'>
+                <button class='poga-mainit' onclick='mainit(${ps.produkta_id})'>Pabeigts</button>
+                <button class='poga-dzest'  onclick='dzest(${ps.produkta_id})'>Dzēst</button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function pievienot() {
+      const klients    = document.getElementById('klients').value;
+      const produkts_id = parseInt(document.getElementById('produkts-id').value);
+      const skaits     = parseInt(document.getElementById('skaits').value);
+      if (!klients || isNaN(produkts_id) || isNaN(skaits)) {
+        alert('Aizpildi visus laukus!'); return;
+      }
+      
+      await fetch('/api/pasutijumi', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ klients, produkts_id, skaits })
+    });
+
+      ieladet();
+    }
+
+    async function mainit(id) {
+      await fetch('/api/pasutijumi/' + id, {
+      method:  'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ status: 'pabeigts' })
+    });
+
+       ieladet(); 
+    }
+
+    async function dzest(id) {
+      if (!confirm('Vai dzēst šo pasūtījumu?')) return;
+      await fetch('/api/pasutijumi/' + id, { method: 'DELETE' });
+      ieladet();
+    }
+
+    ieladet();
+  </script>
+
+</body>
+</html>

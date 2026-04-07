@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaktusu paradīze – Produkti</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>Kaktusu paradīze</h1>
+    <nav>
+      <a href="produkti.html" class="aktivs">Produkti</a>
+      <a href="pasutijumi.html">Pasūtījumi</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2 class="virsraksts">Mūsu kaktusu kolekcija</h2>
+    <p class="apraksts">Augi cilvēkiem, kas vēlas aizmirst par laistīšanu!</p>
+
+    <div class="forma-panelis">
+      <h3>Pievienot jaunu kaktusu</h3>
+      <div class="forma-rinda">
+        <input type="text"   id="jauns-nosaukums"  placeholder="Nosaukums">
+        <input type="number" id="jauna-cena"        placeholder="Cena EUR" step="0.01" min="0">
+        <input type="number" id="jaunais-daudzums"  placeholder="Daudzums" min="0">
+        <input type="number" id="jauna-laistisana"  placeholder="Laistīšana reizes/gadā" min="0">
+        <input type="text"   id="jauna-bilde"       placeholder="Foto URL (no Pixabay vai Pexels)">
+        <button class="poga-pievienot" onclick="pievienot()">+ Pievienot</button>
+      </div>
+    </div>
+
+    <div id="produktu-reste" class="karte-reste"></div>
+  </main>
+
+  <script>
+    const NOKLUSEJUMA_BILDE = 'https://cdn.pixabay.com/photo/2017/08/22/20/22/cactus-2670322_1280.jpg';
+  
+    async function ieladet() {
+    const atbilde = await fetch('/api/produkti');
+    const produkti = await atbilde.json();
+    zimet(produkti);
+  }
+
+
+    function zimet(produkti) {
+      const reste = document.getElementById('produktu-reste');
+      reste.innerHTML = '';
+      produkti.forEach(p => {
+        reste.innerHTML += `
+          <div class="karte">
+            <img class="karte-bilde" src="${p.bilde}" alt="${p.nosaukums}">
+            <div class="karte-saturs">
+              <div class="karte-nosaukums">${p.nosaukums}</div>
+              <div class="karte-info">
+                <span class="cena">${p.cena} EUR</span>
+                <span class="daudzums">Noliktavā: ${p.daudzums} gab.</span>
+                <span class="laistisana">Laistīšana: ${p.laistisana} reizes gadā</span>
+              </div>
+              <div class="karte-darbibas">
+                <input type="number" id="cena-${p.produkta_id}" value="${p.cena}" step="0.01" class="cenas-lauks">
+                <button class="poga-mainit" onclick="mainit(${p.produkta_id})">Mainīt cenu</button>
+                <button class="poga-dzest"  onclick="dzest(${p.produkta_id})">Dzēst</button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function pievienot() {
+      const nosaukums  = document.getElementById('jauns-nosaukums').value;
+      const cena       = parseFloat(document.getElementById('jauna-cena').value);
+      const daudzums   = parseInt(document.getElementById('jaunais-daudzums').value);
+      const laistisana = parseInt(document.getElementById('jauna-laistisana').value);
+      const bilde      = document.getElementById('jauna-bilde').value || NOKLUSEJUMA_BILDE;
+
+      if (!nosaukums || isNaN(cena) || isNaN(daudzums) || isNaN(laistisana)) {
+        alert('Aizpildi visus laukus!');
+        return;
+      }
+      await fetch('/api/produkti', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ nosaukums, cena, daudzums, laistisana, bilde })
+    });
+
+      ieladet() ;
+    }
+
+    async function mainit(id) {
+      const cena = parseFloat(document.getElementById('cena-' + id).value);
+      await fetch('/api/produkti/' + id, {
+        method:  'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ cena })
+      });
+       ieladet() ; 
+    }
+
+    async function dzest(id) {
+      if (!confirm('Vai tiešām dzēst šo kaktusu?')) return;
+      await fetch('/api/produkti/' + id, { method: 'DELETE' });
+      ieladet() ;
+    }
+
+    ieladet() ;
+  </script>
+
+</body>
+</html>
